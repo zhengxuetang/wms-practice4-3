@@ -1,4 +1,4 @@
-# Pressure WMS — 压力表仓储管理系统
+# Pressure WMS — 电压表仓储管理系统
 
 ![Java](https://img.shields.io/badge/JDK-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7-brightgreen)
@@ -7,7 +7,7 @@
 ![Redis](https://img.shields.io/badge/Redis-7-dc382d)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ed)
 
-基于 **Spring Boot + Vue 3 (Vite + Element Plus + Pinia) + ONNX Runtime + Neo4j + DeepSeek** 的压力表行业智能仓储管理系统（WMS），覆盖采购、入库、质检、库存、领料审批、成品出库、批次追溯全业务闭环，并集成**人脸活体登录**、**私有知识库 RAG 问答**、**Neo4j 知识图谱（GraphRAG）**与**工作流编排**能力。
+基于 **Spring Boot + Vue 3 (Vite + Element Plus + Pinia) + ONNX Runtime + Neo4j + DeepSeek** 的电压表行业智能仓储管理系统（WMS），覆盖采购、入库、质检、库存、领料审批、成品出库、批次追溯全业务闭环，并集成**人脸活体登录**、**私有知识库 RAG 问答**、**Neo4j 知识图谱（GraphRAG）**与**工作流编排**能力。
 
 ---
 
