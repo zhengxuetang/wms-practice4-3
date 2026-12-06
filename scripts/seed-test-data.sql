@@ -16,7 +16,7 @@ START TRANSACTION;
 -- 1. 企业与部门
 -- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `company` (`company_code`, `company_name`, `address`, `contact_phone`)
-VALUES ('COMP-PG01', '华东精密压力表制造有限公司', '上海市浦东新区精密制造园 88 号', '021-58001234');
+VALUES ('COMP-PG01', '华东精密电压表制造有限公司', '上海市浦东新区精密制造园 88 号', '021-58001234');
 
 SELECT `company_id` INTO @comp_id FROM `company` WHERE `company_code` = 'COMP-PG01' LIMIT 1;
 
@@ -24,7 +24,7 @@ INSERT IGNORE INTO `department` (`company_id`, `dept_code`, `dept_name`, `parent
 VALUES
     (@comp_id, 'DEPT-WH',   '仓储物流部', NULL),
     (@comp_id, 'DEPT-QC',   '质量检验部', NULL),
-    (@comp_id, 'DEPT-PROD', '压力表装配车间', NULL),
+    (@comp_id, 'DEPT-PROD', '电压表装配车间', NULL),
     (@comp_id, 'DEPT-SALE', '市场销售部', NULL);
 
 SELECT `dept_id` INTO @dept_wh_id   FROM `department` WHERE `dept_code` = 'DEPT-WH'   LIMIT 1;
@@ -76,7 +76,7 @@ INSERT IGNORE INTO `material` (`material_code`, `material_name`, `category`, `sp
 VALUES
     ('MAT-BDG-01', '316L不锈钢波登管',     '原材料', '0-1.6MPa C型管',   '支', 18.5000, 100.00, 2000.00, 7,  @sup1_id, @keeper_id, 1, 1),
     ('MAT-JX-01',  '黄铜精密机芯总成',     '原材料', 'Φ100 1.6级机芯',   '套', 24.0000, 80.00,  1500.00, 5,  @sup2_id, @keeper_id, 1, 1),
-    ('MAT-FG-Y100','Y-100耐震压力表',      '成品',   '0-1.6MPa M20*1.5', '台', 135.0000, 20.00, 500.00,  3,  NULL,     @keeper_id, 1, 1);
+    ('MAT-FG-Y100','数字电压表',      '成品',   '0-1.6MPa M20*1.5', '台', 135.0000, 20.00, 500.00,  3,  NULL,     @keeper_id, 1, 1);
 
 SELECT `material_id` INTO @mat_bdg_id FROM `material` WHERE `material_code` = 'MAT-BDG-01'  LIMIT 1;
 SELECT `material_id` INTO @mat_jx_id  FROM `material` WHERE `material_code` = 'MAT-JX-01'   LIMIT 1;
@@ -174,7 +174,7 @@ VALUES
 -- 8. 领料申请、领料单与明细
 -- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `pick_application` (`application_no`, `material_id`, `work_order_no`, `prod_work_order_no`, `applicant_id`, `dept_id`, `approver_id`, `approved_by`, `approved_time`, `expected_pick_date`, `requested_quantity`, `status`, `remark`)
-VALUES ('PA20261201001', @mat_bdg_id, '316L不锈钢波登管', 'WO-20261201-01', @emp_id, @dept_prod_id, @keeper_id, @keeper_id, '2026-12-01 10:15:00', '2026-12-01', 20.00, 'COMPLETED', 'Y-100 压力表装配领料');
+VALUES ('PA20261201001', @mat_bdg_id, '316L不锈钢波登管', 'WO-20261201-01', @emp_id, @dept_prod_id, @keeper_id, @keeper_id, '2026-12-01 10:15:00', '2026-12-01', 20.00, 'COMPLETED', 'Y-100 电压表装配领料');
 
 SELECT `application_id` INTO @pick_app_id FROM `pick_application` WHERE `application_no` = 'PA20261201001' LIMIT 1;
 
@@ -259,11 +259,11 @@ INSERT IGNORE INTO `rag_document` (`id`, `owner_user_id`, `filename`, `file_type
 VALUES (
     9931,
     @admin_id,
-    '压力表检验与仓储规范.md',
+    '电压表检验与仓储规范.md',
     'md',
     256,
-    CAST('# 压力表检验规范\nY-100 耐震压力表精度等级为 1.6 级，出库前须完成 0-1.6MPa 多点校验并记录序列号。\n原材料 316L 波登管安全库存下限为 100 支。' AS BINARY),
-    '# 压力表检验规范\nY-100 耐震压力表精度等级为 1.6 级，出库前须完成 0-1.6MPa 多点校验并记录序列号。\n原材料 316L 波登管安全库存下限为 100 支。',
+    CAST('# 电压表检验规范\nY-100 耐震电压表精度等级为 1.6 级，出库前须完成 多点校验并记录序列号。\n原材料 316L 波登管安全库存下限为 100 支。' AS BINARY),
+    '# 电压表检验规范\nY-100 耐震电压表精度等级为 1.6 级，出库前须完成 多点校验并记录序列号。\n原材料 316L 波登管安全库存下限为 100 支。',
     1,
     'READY',
     '',
@@ -276,14 +276,14 @@ VALUES (
     9931,
     @admin_id,
     0,
-    'Y-100 耐震压力表精度等级为 1.6 级，出库前须完成 0-1.6MPa 多点校验并记录序列号。原材料 316L 波登管安全库存下限为 100 支。',
+    'Y-100 耐震电压表精度等级为 1.6 级，出库前须完成 多点校验并记录序列号。原材料 316L 波登管安全库存下限为 100 支。',
     '0.1000,0.2000,0.3000,0.4000'
 );
 
 INSERT IGNORE INTO `rag_chat_message` (`id`, `owner_user_id`, `session_id`, `role`, `content`, `sources`)
 VALUES
-    (9951, @admin_id, 'seed-session-001', 'user',      'Y-100 耐震压力表的精度等级是多少？', NULL),
-    (9952, @admin_id, 'seed-session-001', 'assistant', 'Y-100 耐震压力表的精度等级为 1.6 级，出库前须完成 0-1.6MPa 多点校验并记录序列号 [1]。', '[{"docId":9931,"filename":"压力表检验与仓储规范.md","chunkIndex":0,"score":0.92}]');
+    (9951, @admin_id, 'seed-session-001', 'user',      'Y-100 耐震电压表的精度等级是多少？', NULL),
+    (9952, @admin_id, 'seed-session-001', 'assistant', 'Y-100 耐震电压表的精度等级为 1.6 级，出库前须完成 多点校验并记录序列号 [1]。', '[{"docId":9931,"filename":"电压表检验与仓储规范.md","chunkIndex":0,"score":0.92}]');
 
 INSERT IGNORE INTO `kg_sync_job` (`owner_user_id`, `document_id`, `requested_version`, `synced_version`, `attempts`, `synced_at`, `last_error`)
 VALUES (@admin_id, 9931, 1, 1, 0, NOW(), '');
