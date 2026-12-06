@@ -213,8 +213,8 @@ class WmsTransactionLoopTest {
         when(inventoryMapper.selectPage(0, 10, query)).thenReturn(Arrays.asList(inv1, inv2, inv3));
         when(inventoryMapper.count(query)).thenReturn(3L);
 
-        Material m1 = new Material(); m1.setMaterialId(1L); m1.setMaterialCode("M1"); m1.setMaterialName("压力表A");
-        Material m2 = new Material(); m2.setMaterialId(2L); m2.setMaterialCode("M2"); m2.setMaterialName("压力表B");
+        Material m1 = new Material(); m1.setMaterialId(1L); m1.setMaterialCode("M1"); m1.setMaterialName("电压表A");
+        Material m2 = new Material(); m2.setMaterialId(2L); m2.setMaterialCode("M2"); m2.setMaterialName("电压表B");
         Location l1 = new Location(); l1.setLocationId(10L); l1.setLocationCode("A-01");
         Location l2 = new Location(); l2.setLocationId(11L); l2.setLocationCode("A-02");
         when(materialMapper.selectByIds(anyCollection())).thenReturn(Arrays.asList(m1, m2));
@@ -226,7 +226,7 @@ class WmsTransactionLoopTest {
         PageResult<InventoryResponse> res = service.list(query, 1, 10);
         assertEquals(3, res.getRows().size());
         assertEquals(new BigDecimal("15"), res.getRows().get(0).getAvailableQuantity());
-        assertEquals("压力表A", res.getRows().get(0).getMaterialName());
+        assertEquals("电压表A", res.getRows().get(0).getMaterialName());
 
         // 3 条库存记录只触发 1 次批量查物料、1 次批量查库位，0 次单条 selectById
         verify(materialMapper, times(1)).selectByIds(anyCollection());
