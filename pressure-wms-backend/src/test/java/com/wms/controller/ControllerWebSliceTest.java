@@ -69,13 +69,13 @@ class ControllerWebSliceTest {
     void materialListReturnsOk() throws Exception {
         MaterialResponse item = new MaterialResponse();
         item.setMaterialId(1L);
-        item.setMaterialName("不锈钢压力表表壳");
+        item.setMaterialName("不锈钢电压表表壳");
         when(materialService.listAll()).thenReturn(List.of(item));
 
         mockMvc.perform(get("/api/material/list"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data[0].materialName").value("不锈钢压力表表壳"));
+                .andExpect(jsonPath("$.data[0].materialName").value("不锈钢电压表表壳"));
     }
 
     @Test
