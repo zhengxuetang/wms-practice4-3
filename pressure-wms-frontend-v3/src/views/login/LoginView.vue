@@ -1,7 +1,7 @@
 <template>
   <div class="login-page">
     <el-card class="login-card" shadow="always">
-      <h2 class="login-title">压力仪表仓储管理系统</h2>
+      <h2 class="login-title">电压表仓储管理系统</h2>
       <p class="login-subtitle">仓储与知识库一体化管理平台</p>
 
       <el-tabs v-model="loginTab" stretch @tab-change="handleTabChange">
