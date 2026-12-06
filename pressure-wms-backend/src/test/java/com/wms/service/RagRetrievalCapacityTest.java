@@ -34,8 +34,8 @@ class RagRetrievalCapacityTest {
     @Test
     void fixedOfflineWarehouseQuestionsRetrieveTheExpectedEvidence() {
         var mapper=mock(RagChunkMapper.class); var props=new RagProperties();
-        var stock=chunk(1,0); stock.setContent("压力表批次库存请按库位查询，预警阈值为20件。"); stock.setEmbedding("0,1");
-        var qc=chunk(2,0); qc.setContent("压力表质检不合格不得出库，复检通过后方可发货。"); qc.setEmbedding("0,1");
+        var stock=chunk(1,0); stock.setContent("电压表批次库存请按库位查询，预警阈值为20件。"); stock.setEmbedding("0,1");
+        var qc=chunk(2,0); qc.setContent("电压表质检不合格不得出库，复检通过后方可发货。"); qc.setEmbedding("0,1");
         var returns=chunk(3,0); returns.setContent("生产退料数量不得超过领料实发数量，退料必须填写原因。"); returns.setEmbedding("0,1");
         when(mapper.selectSearchPage(7L,0,256)).thenReturn(List.of(stock,qc,returns));
         var store=new JdbcVectorStore(mapper,props);
