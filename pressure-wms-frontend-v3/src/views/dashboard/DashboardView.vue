@@ -7,7 +7,7 @@
           <span class="greeting-text">{{ greetingTip }}，</span>
           <span class="username-text">{{ userStore.realName || userStore.username || '用户' }}</span>
         </div>
-        <div class="welcome-sub">欢迎回到压力仪表仓储管理系统，祝您今天工作顺利。</div>
+        <div class="welcome-sub">欢迎回到电压表仓储管理系统，祝您今天工作顺利。</div>
         <div class="welcome-pills">
           <span class="pill">👤 账号：<strong>{{ userStore.username || '-' }}</strong></span>
           <span class="pill">🛡️ 角色：<strong>{{ roleText }}</strong></span>
