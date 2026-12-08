@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Log4j2
@@ -22,7 +23,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SupplierServiceImpl implements SupplierService {
 
+    private static final long TOTAL_COUNT_TTL_NANOS = TimeUnit.SECONDS.toNanos(30);
+
     private final SupplierMapper supplierMapper;
+    private final Object totalCountLock = new Object();
+    private volatile Long cachedTotalCount;
+    private volatile long cachedTotalCountExpireAt;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -42,6 +48,7 @@ public class SupplierServiceImpl implements SupplierService {
         BeanUtils.copyProperties(request, entity);
         entity.setStatus(1);
         supplierMapper.insert(entity);
+        invalidateTotalCountCache();
 
         SupplierResponse response = new SupplierResponse();
         BeanUtils.copyProperties(entity, response);
@@ -74,7 +81,9 @@ public class SupplierServiceImpl implements SupplierService {
     public PageResult<SupplierResponse> page(Integer pageNum, Integer pageSize, String keyword) {
         int offset = (pageNum - 1) * pageSize;
         List<Supplier> list = supplierMapper.selectPage(offset, pageSize, keyword);
-        Long total = supplierMapper.count(keyword);
+        Long total = (keyword == null || keyword.trim().isEmpty())
+                ? getTotalCountCached()
+                : supplierMapper.count(keyword);
 
         List<SupplierResponse> responses = list.stream().map(entity -> {
             SupplierResponse response = new SupplierResponse();
@@ -83,6 +92,28 @@ public class SupplierServiceImpl implements SupplierService {
         }).collect(Collectors.toList());
 
         return PageResult.of(total, responses, pageNum, pageSize);
+    }
+
+    private Long getTotalCountCached() {
+        Long cached = this.cachedTotalCount;
+        if (cached != null && System.nanoTime() < this.cachedTotalCountExpireAt) {
+            return cached;
+        }
+        synchronized (this.totalCountLock) {
+            cached = this.cachedTotalCount;
+            if (cached != null && System.nanoTime() < this.cachedTotalCountExpireAt) {
+                return cached;
+            }
+            Long fresh = supplierMapper.count(null);
+            this.cachedTotalCount = fresh;
+            this.cachedTotalCountExpireAt = System.nanoTime() + TOTAL_COUNT_TTL_NANOS;
+            return fresh;
+        }
+    }
+
+    private void invalidateTotalCountCache() {
+        this.cachedTotalCount = null;
+        this.cachedTotalCountExpireAt = 0L;
     }
 
     @Override
@@ -117,7 +148,11 @@ public class SupplierServiceImpl implements SupplierService {
         if (entity == null) {
             throw new BusinessException("供应商不存在");
         }
-        return supplierMapper.deleteById(id) > 0;
+        boolean deleted = supplierMapper.deleteById(id) > 0;
+        if (deleted) {
+            invalidateTotalCountCache();
+        }
+        return deleted;
     }
 
     @Override
@@ -126,6 +161,10 @@ public class SupplierServiceImpl implements SupplierService {
         if (ids == null || ids.isEmpty()) {
             throw new BusinessException("请选择要删除的供应商");
         }
-        return supplierMapper.deleteBatch(ids) > 0;
+        boolean deleted = supplierMapper.deleteBatch(ids) > 0;
+        if (deleted) {
+            invalidateTotalCountCache();
+        }
+        return deleted;
     }
 }

@@ -9,9 +9,9 @@
         <result column="resource_url" property="resourceUrl"/>
         <result column="parent_perm_id" property="parentPermId"/>
         <result column="created_time" property="createdTime"/>
-        <result column="updated_time" property="updatedTime"/>
+        
     </resultMap>
-    <sql id="Base_Column_List">perm_id, perm_code, perm_name, resource_type, resource_url, parent_perm_id, created_time, updated_time</sql>
+    <sql id="Base_Column_List">perm_id, perm_code, perm_name, resource_type, resource_url, parent_perm_id, created_time</sql>
     <insert id="insert" useGeneratedKeys="true" keyProperty="permId">
         INSERT INTO permission (perm_code, perm_name, resource_type, resource_url, parent_perm_id)
         VALUES (#{permCode}, #{permName}, #{resourceType}, #{resourceUrl}, #{parentPermId})
