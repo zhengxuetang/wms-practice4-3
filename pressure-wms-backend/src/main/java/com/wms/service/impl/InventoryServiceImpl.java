@@ -14,11 +14,15 @@ import com.wms.enums.TransactionTypeEnum;
 import com.wms.mapper.InventoryMapper;
 import com.wms.mapper.InventoryTransactionMapper;
 import com.wms.mapper.InventoryWarningConfigMapper;
+import com.wms.mq.MqMessagePublisher;
+import com.wms.mq.RabbitMqConstants;
+import com.wms.mq.message.InventoryChangedMessage;
 import com.wms.service.BasicDataCacheService;
 import com.wms.service.InventoryService;
 import com.wms.service.inventory.InventoryQuerySupport;
 import com.wms.service.inventory.InventoryWarningSupport;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +47,9 @@ public class InventoryServiceImpl implements InventoryService {
     private final BasicDataCacheService basicDataCacheService;
     private final InventoryQuerySupport queries;
     private final InventoryWarningSupport warnings;
+
+    @Autowired(required = false)
+    private MqMessagePublisher mqMessagePublisher;
 
     public InventoryServiceImpl(InventoryMapper inventoryMapper,
                                 InventoryTransactionMapper inventoryTransactionMapper,
@@ -390,5 +397,16 @@ public class InventoryServiceImpl implements InventoryService {
         transaction.setTransactionTime(LocalDateTime.now());
         transaction.setRemark(remark);
         inventoryTransactionMapper.insert(transaction);
+
+        if (mqMessagePublisher != null && mqMessagePublisher.isEnabled()) {
+            String msgId = "inv-" + transactionType + "-" + materialId + "-" + System.nanoTime();
+            mqMessagePublisher.publishAfterCommit(
+                    RabbitMqConstants.INVENTORY_EXCHANGE,
+                    RabbitMqConstants.INVENTORY_CHANGED_KEY,
+                    new InventoryChangedMessage(msgId, materialId, locationId, batchNo,
+                            transactionType, referenceType, referenceId, quantity),
+                    msgId,
+                    null);
+        }
     }
 }

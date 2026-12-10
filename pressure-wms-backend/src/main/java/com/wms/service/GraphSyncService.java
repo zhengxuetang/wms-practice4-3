@@ -6,7 +6,11 @@ import com.wms.graph.GraphStore;
 import com.wms.graph.GraphSyncJob;
 import com.wms.mapper.GraphSyncJobMapper;
 import com.wms.mapper.RagDocumentMapper;
+import com.wms.mq.MqMessagePublisher;
+import com.wms.mq.RabbitMqConstants;
+import com.wms.mq.message.GraphSyncMessage;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -25,6 +29,9 @@ public class GraphSyncService {
     private final GraphProperties properties;
     private final TransactionTemplate transaction;
 
+    @Autowired(required = false)
+    private MqMessagePublisher mqMessagePublisher;
+
     public GraphSyncService(GraphSyncJobMapper jobs, RagDocumentMapper documents, GraphService graphs,
                             GraphStore store, GraphProperties properties, PlatformTransactionManager transactions) {
         this.jobs = jobs; this.documents = documents; this.graphs = graphs;
@@ -36,6 +43,16 @@ public class GraphSyncService {
     public void enqueue(long owner, long doc) {
         // This write participates in the caller's document transaction, even when graph is disabled.
         jobs.enqueue(owner, doc);
+        if (mqMessagePublisher != null && mqMessagePublisher.isEnabled()) {
+            String msgId = "graph-sync-" + owner + "-" + doc + "-" + System.currentTimeMillis();
+            mqMessagePublisher.publishAfterCommit(
+                    RabbitMqConstants.AI_EXCHANGE,
+                    RabbitMqConstants.GRAPH_SYNC_KEY,
+                    new GraphSyncMessage(msgId, owner, doc),
+                    msgId,
+                    null);
+            return;
+        }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override public void afterCommit() { process(owner, doc); }

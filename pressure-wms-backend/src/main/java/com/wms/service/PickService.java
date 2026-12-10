@@ -135,4 +135,11 @@ public interface PickService {
     List<PickDetail> getDetailsByPickId(
             Long pickId
     );
+
+    /**
+     * 超时自动释放领料锁库（RabbitMQ 延迟队列消费者调用）。
+     *
+     * @return true 表示成功释放；false 表示单据不存在或状态已流转（幂等跳过）
+     */
+    boolean releaseTimeoutLock(Long pickId);
 }

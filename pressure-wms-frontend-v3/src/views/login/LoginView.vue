@@ -1,7 +1,7 @@
 <template>
   <div class="login-page">
     <el-card class="login-card" shadow="always">
-      <h2 class="login-title">电压表仓储管理系统</h2>
+      <h2 class="login-title">压力仪表仓储管理系统</h2>
       <p class="login-subtitle">仓储与知识库一体化管理平台</p>
 
       <el-tabs v-model="loginTab" stretch @tab-change="handleTabChange">
@@ -261,25 +261,46 @@ onBeforeUnmount(stopAllFace)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1f3548 0%, #2c4a63 60%, #3b6382 100%);
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(circle at 18% 24%, rgba(125, 211, 252, 0.28) 0 3px, transparent 4px),
+    radial-gradient(circle at 82% 20%, rgba(196, 181, 253, 0.3) 0 3px, transparent 4px),
+    radial-gradient(circle at 76% 78%, rgba(110, 231, 183, 0.3) 0 3px, transparent 4px),
+    radial-gradient(circle at 22% 76%, rgba(253, 186, 116, 0.28) 0 3px, transparent 4px),
+    radial-gradient(circle at 50% 12%, rgba(147, 197, 253, 0.24) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 32% 88%, rgba(253, 164, 175, 0.24) 0 2.5px, transparent 3.5px);
 }
 .login-card {
-  width: 410px;
-  border-radius: 10px;
+  width: 420px;
+  border-radius: 20px !important;
+  border: 1px solid #eaedf2 !important;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.06) !important;
+  padding: 12px 10px;
   .login-title {
     margin: 0 0 6px;
     text-align: center;
-    color: #1f3548;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #1f2328;
   }
   .login-subtitle {
-    margin: 0 0 16px;
+    margin: 0 0 20px;
     text-align: center;
     font-size: 13px;
-    color: #6b778c;
+    color: #6b7280;
   }
   .login-btn {
     width: 100%;
-    margin-top: 8px;
+    height: 42px;
+    margin-top: 10px;
+    font-size: 14px;
+    background-color: #1f2328;
+    border-color: #1f2328;
+    &:hover {
+      background-color: #323841;
+      border-color: #323841;
+    }
   }
   .face-box {
     padding-top: 6px;
@@ -289,8 +310,9 @@ onBeforeUnmount(stopAllFace)
     position: relative;
     width: 100%;
     height: 230px;
-    background: #101924;
-    border-radius: 8px;
+    background: #f3f5f8;
+    border: 1px solid #eaedf2;
+    border-radius: 14px;
     overflow: hidden;
     margin-bottom: 12px;
   }
@@ -306,13 +328,13 @@ onBeforeUnmount(stopAllFace)
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #9fb0c3;
+    color: #6b7280;
     font-size: 13px;
-    background: rgba(16, 25, 36, 0.75);
+    background: rgba(243, 245, 248, 0.9);
   }
   .face-tip {
     font-size: 13px;
-    color: #4a5568;
+    color: #59636e;
     min-height: 20px;
     margin: 0 0 12px;
   }

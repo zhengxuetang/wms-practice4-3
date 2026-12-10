@@ -9,6 +9,10 @@ import com.wms.entity.PickApplication;
 import com.wms.entity.PickDetail;
 import com.wms.entity.PickDocument;
 import com.wms.entity.User;
+import com.wms.mq.MqMessagePublisher;
+import com.wms.mq.MqProperties;
+import com.wms.mq.RabbitMqConstants;
+import com.wms.mq.message.PickLockTimeoutMessage;
 import com.wms.mapper.MaterialMapper;
 import com.wms.mapper.PickApplicationMapper;
 import com.wms.mapper.PickDetailMapper;
@@ -50,6 +54,12 @@ public class PickServiceImpl implements PickService {
     private final PickQuerySupport queries;
     private final PickApprovalPolicy approvalPolicy;
     private final PickStockOperations stockOperations;
+
+    @Autowired(required = false)
+    private MqMessagePublisher mqMessagePublisher;
+
+    @Autowired(required = false)
+    private MqProperties mqProperties;
 
     public PickServiceImpl(PickApplicationMapper applicationMapper,
                            PickDetailMapper detailMapper,
@@ -351,6 +361,8 @@ public class PickServiceImpl implements PickService {
         document.setStatus("PICKING");
         document.setUpdatedTime(LocalDateTime.now());
         documentMapper.updateById(document);
+
+        scheduleLockTimeoutRelease(document, operatorId);
     }
 
     @Override
@@ -569,6 +581,52 @@ public class PickServiceImpl implements PickService {
                 applicationMapper.updateById(application);
             }
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean releaseTimeoutLock(Long pickId) {
+        if (pickId == null) {
+            return false;
+        }
+        PickDocument document = documentMapper.selectById(pickId);
+        if (document == null || !"PICKING".equals(document.getStatus())) {
+            return false;
+        }
+        int casRows = documentMapper.updateStatusCas(pickId, "PICKING", "TIMEOUT_CANCELLED");
+        if (casRows == 0) {
+            return false;
+        }
+        List<PickDetail> details = detailMapper.selectByPickId(pickId);
+        stockOperations.unlockReservedDetails(document, details);
+
+        document.setStatus("TIMEOUT_CANCELLED");
+        document.setUpdatedTime(LocalDateTime.now());
+        documentMapper.updateById(document);
+
+        PickApplication application = applicationMapper.selectById(document.getApplicationId());
+        if (application != null && "PICKING".equals(application.getStatus())) {
+            application.setStatus("APPROVED");
+            application.setUpdatedTime(LocalDateTime.now());
+            applicationMapper.updateById(application);
+        }
+        return true;
+    }
+
+    private void scheduleLockTimeoutRelease(PickDocument document, Long operatorId) {
+        if (mqMessagePublisher == null || !mqMessagePublisher.isEnabled()) {
+            return;
+        }
+        long ttlMs = mqProperties != null ? mqProperties.getPickLockTtlMs() : 1_800_000L;
+        String msgId = "pick-lock-" + document.getPickId() + "-" + System.currentTimeMillis();
+        PickLockTimeoutMessage payload = new PickLockTimeoutMessage(
+                msgId, document.getPickId(), document.getPickNo(), operatorId, System.currentTimeMillis());
+        mqMessagePublisher.publishDelayedAfterCommit(
+                RabbitMqConstants.PICK_DELAY_EXCHANGE,
+                RabbitMqConstants.PICK_LOCK_KEY,
+                payload,
+                ttlMs,
+                msgId);
     }
 
 }

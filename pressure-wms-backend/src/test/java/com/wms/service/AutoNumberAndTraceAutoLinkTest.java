@@ -157,7 +157,7 @@ class AutoNumberAndTraceAutoLinkTest {
 
         Material prodMat = new Material();
         prodMat.setMaterialId(501L);
-        prodMat.setMaterialName("数字电压表");
+        prodMat.setMaterialName("Y-100耐震压力表");
         when(cacheService.getMaterial(501L)).thenReturn(prodMat);
 
         BatchRelationship rel = new BatchRelationship();
@@ -269,7 +269,7 @@ class AutoNumberAndTraceAutoLinkTest {
 
         Material mat = new Material();
         mat.setMaterialId(501L);
-        mat.setMaterialName("数字电压表");
+        mat.setMaterialName("Y-100耐震压力表");
         when(cacheService.getMaterialMap(any())).thenReturn(Collections.singletonMap(501L, mat));
 
         Location loc = new Location();

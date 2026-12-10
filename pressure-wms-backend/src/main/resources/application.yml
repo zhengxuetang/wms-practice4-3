@@ -34,6 +34,28 @@ spring:
         max-idle: 8
         min-idle: 0
         max-wait: 150ms
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:wms_mq}
+    password: ${RABBITMQ_PASSWORD:wms_mq_123456}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    connection-timeout: 3000ms
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        auto-startup: ${WMS_MQ_ENABLED:false}
+        acknowledge-mode: manual
+        prefetch: 4
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 1000ms
+          max-attempts: 3
+          multiplier: 2.0
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
@@ -49,6 +71,9 @@ wms:
     enabled: ${WMS_BOOTSTRAP_ENABLED:false}
     username: ${WMS_BOOTSTRAP_USERNAME:admin}
     password: ${WMS_BOOTSTRAP_PASSWORD:}
+  mq:
+    enabled: ${WMS_MQ_ENABLED:false}
+    pick-lock-ttl-ms: ${WMS_MQ_PICK_LOCK_TTL_MS:1800000}
 
 management:
   endpoints:

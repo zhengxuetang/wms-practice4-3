@@ -151,19 +151,27 @@ public final class PickStockOperations {
 
         String status = document.getStatus();
         if ("PICKING".equals(status) || "CHECKING".equals(status)) {
-            for (PickDetail detail : details) {
-                if (detail.getPlannedQuantity() != null
-                        && detail.getPlannedQuantity().compareTo(BigDecimal.ZERO) > 0) {
-                    inventoryService.unlockStock(
-                            detail.getMaterialId(),
-                            detail.getLocationId(),
-                            detail.getBatchNo(),
-                            detail.getPlannedQuantity(),
-                            document.getOperatorId(),
-                            "PICK",
-                            document.getPickId()
-                    );
-                }
+            unlockReservedDetails(document, details);
+        }
+    }
+
+    /** 释放领料单占用的全部计划锁定库存。 */
+    public void unlockReservedDetails(PickDocument document, List<PickDetail> details) {
+        if (details == null || details.isEmpty()) {
+            return;
+        }
+        for (PickDetail detail : details) {
+            if (detail.getPlannedQuantity() != null
+                    && detail.getPlannedQuantity().compareTo(BigDecimal.ZERO) > 0) {
+                inventoryService.unlockStock(
+                        detail.getMaterialId(),
+                        detail.getLocationId(),
+                        detail.getBatchNo(),
+                        detail.getPlannedQuantity(),
+                        document.getOperatorId(),
+                        "PICK",
+                        document.getPickId()
+                );
             }
         }
     }

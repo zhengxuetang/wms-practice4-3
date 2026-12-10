@@ -3,6 +3,9 @@ package com.wms.service;
 import com.wms.common.exception.BusinessException;
 import com.wms.entity.RagDocument;
 import com.wms.mapper.RagDocumentMapper;
+import com.wms.mq.MqMessagePublisher;
+import com.wms.mq.RabbitMqConstants;
+import com.wms.mq.message.RagIndexMessage;
 import com.wms.rag.ChatModel;
 import com.wms.rag.EmbeddingEngine;
 import com.wms.rag.RagProperties;
@@ -11,6 +14,7 @@ import com.wms.rag.VectorCodec;
 import com.wms.rag.VectorStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,7 +49,10 @@ public class RagService {
     private final GraphSyncService graphSyncService;
     private final TransactionTemplate transaction;
 
-    /** 上传并立即完成向量化 */
+    @Autowired(required = false)
+    private MqMessagePublisher mqMessagePublisher;
+
+    /** 上传并向量化（启用 MQ 时异步抽取与嵌入，否则同步完成） */
     public Map<String, Object> upload(Long userId, String filename, String base64, String note) {
         String name = safeFilename(filename);
         byte[] fileBytes = decode(base64);
@@ -56,6 +63,16 @@ public class RagService {
         document.setFileSize((long) fileBytes.length);
         document.setContent(fileBytes);
         document.setNote(note == null ? "" : note);
+        if (isMqEnabled()) {
+            document.setStatus("PROCESSING");
+            document.setErrorMsg("");
+            document.setChunkCount(0);
+            transaction.executeWithoutResult(status -> {
+                documentMapper.insert(document);
+                publishRagIndex(userId, document.getId(), document.getRevision(), false);
+            });
+            return metadata(document);
+        }
         List<VectorStore.Chunk> chunks = prepareIndex(document);
         transaction.executeWithoutResult(status -> {
             long start = System.nanoTime();
@@ -107,7 +124,8 @@ public class RagService {
         }
         String oldFilename = document.getFilename();
         List<VectorStore.Chunk> chunks = null;
-        if (base64 != null && !base64.trim().isEmpty()) {
+        boolean contentChanged = base64 != null && !base64.trim().isEmpty();
+        if (contentChanged) {
             String name = filename == null || filename.trim().isEmpty()
                     ? document.getFilename() : safeFilename(filename);
             byte[] fileBytes = decode(base64);
@@ -115,8 +133,12 @@ public class RagService {
             document.setFileType(TextExtractor.extension(name));
             document.setFileSize((long) fileBytes.length);
             document.setContent(fileBytes);
-
-            chunks = prepareIndex(document);
+            if (isMqEnabled()) {
+                document.setStatus("PROCESSING");
+                document.setErrorMsg("");
+            } else {
+                chunks = prepareIndex(document);
+            }
         } else if (filename != null && !filename.trim().isEmpty()) {
             String name = safeFilename(filename);
             if (!TextExtractor.extension(name).equals(document.getFileType())) {
@@ -124,7 +146,19 @@ public class RagService {
             }
             document.setFilename(name);
         }
-        saveChanges(document, chunks, !oldFilename.equals(document.getFilename()));
+        boolean renamed = !oldFilename.equals(document.getFilename());
+        if (contentChanged && isMqEnabled()) {
+            long targetRevision = document.getRevision() + 1;
+            transaction.executeWithoutResult(status -> {
+                if (documentMapper.updateByIdAndOwner(document) != 1) {
+                    throw new BusinessException("文档已被修改或删除，请刷新后重试");
+                }
+                publishRagIndex(userId, document.getId(), targetRevision, renamed);
+            });
+            document.setRevision(targetRevision);
+            return metadata(document);
+        }
+        saveChanges(document, chunks, renamed);
         return metadata(document);
     }
 
@@ -134,8 +168,59 @@ public class RagService {
         if (document == null) {
             return null;
         }
+        if (isMqEnabled()) {
+            document.setStatus("PROCESSING");
+            document.setErrorMsg("");
+            long targetRevision = document.getRevision() + 1;
+            transaction.executeWithoutResult(status -> {
+                if (documentMapper.updateByIdAndOwner(document) != 1) {
+                    throw new BusinessException("文档已被修改或删除，请刷新后重试");
+                }
+                publishRagIndex(userId, document.getId(), targetRevision, false);
+            });
+            document.setRevision(targetRevision);
+            return metadata(document);
+        }
         saveChanges(document, prepareIndex(document), false);
         return metadata(document);
+    }
+
+    /** 后台消费异步索引任务，按 revision 乐观锁防止旧消息覆盖新版本 */
+    public boolean processAsyncIndex(Long ownerUserId, Long documentId, long expectedRevision) {
+        RagDocument document = documentMapper.selectFileByIdAndOwner(documentId, ownerUserId);
+        if (document == null) {
+            return false;
+        }
+        if (document.getRevision() != expectedRevision) {
+            log.info("跳过过期 RAG 索引任务: docId={}, expectedRev={}, actualRev={}",
+                    documentId, expectedRevision, document.getRevision());
+            return false;
+        }
+        List<VectorStore.Chunk> chunks = prepareIndex(document);
+        transaction.executeWithoutResult(status -> {
+            if (documentMapper.updateByIdAndOwner(document) != 1) {
+                log.info("RAG 异步索引写入发生版本并发冲突，跳过覆盖: docId={}, rev={}",
+                        documentId, expectedRevision);
+                return;
+            }
+            vectorStore.replaceDocument(document.getId(), ownerUserId, chunks);
+            enqueueGraphSync(ownerUserId, document);
+        });
+        return true;
+    }
+
+    private boolean isMqEnabled() {
+        return mqMessagePublisher != null && mqMessagePublisher.isEnabled();
+    }
+
+    private void publishRagIndex(Long userId, Long docId, long revision, boolean renamed) {
+        String msgId = "rag-idx-" + docId + "-" + revision;
+        mqMessagePublisher.publishAfterCommit(
+                RabbitMqConstants.AI_EXCHANGE,
+                RabbitMqConstants.RAG_INDEX_KEY,
+                new RagIndexMessage(msgId, userId, docId, revision, renamed),
+                msgId,
+                null);
     }
 
     private List<VectorStore.Chunk> prepareIndex(RagDocument document) {

@@ -16,7 +16,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Pressure WMS 接口文档")
-                        .description("电压表仓储管理系统 REST API（覆盖采购/入库/质检/库存/领料审批/出库/追溯、人脸活体登录、RAG 知识库与 GraphRAG）")
+                        .description("压力表仓储管理系统 REST API（覆盖采购/入库/质检/库存/领料审批/出库/追溯、人脸活体登录、RAG 知识库与 GraphRAG）")
                         .version("v1.0.0"));
     }
 }
